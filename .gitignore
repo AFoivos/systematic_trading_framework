@@ -129,62 +129,7 @@ output/
 logs/
 processed/
 /pdfs/
-AGENTS.md
-!AGENTS.md
-notebooks/
-tests/
-!tests/
-tests/*
-!tests/optional_dependencies.py
-!tests/test_architecture_registries.py
-!tests/test_architecture_v2.py
-!tests/test_research_evidence_layer.py
-!tests/test_alpha_discovery_phase2.py
-!tests/test_vectorbt_backend.py
-!tests/test_pybroker_backend.py
-!tests/test_chronos2_covariates.py
-!tests/test_audit_portability_regressions.py
-!tests/test_model_metrics_and_artifacts.py
-!tests/test_multi_asset_trend_quality_research.py
-!tests/features/
-!tests/features/*.py
-!tests/signals/
-!tests/signals/*.py
-!tests/execution/
-!tests/execution/*.py
-!tests/backtesting/
-!tests/backtesting/*.py
-!tests/models/
-!tests/models/*.py
-!tests/targets/
-!tests/targets/*.py
-!tests/panel/
-!tests/panel/*.py
-!tests/scripts/
-!tests/scripts/*.py
-!tests/utils/
-!tests/utils/*.py
-!tests/experiments/
-tests/experiments/*
-!tests/experiments/test_barrier_probability_diagnostics.py
-!tests/experiments/test_btcusd_dual_trend_ftmo_pipeline.py
-!tests/experiments/test_alpha_discovery_contract.py
-!tests/experiments/test_optuna_discovery_adapter.py
-!tests/experiments/test_alpha_discovery_phase3.py
-!tests/experiments/test_alpha_discovery_ar0002.py
-!tests/experiments/test_alpha_discovery_ar0004.py
-!tests/experiments/test_alpha_registry.py
-!tests/experiments/evolutionary/
-!tests/experiments/evolutionary/*.py
-!tests/trade_path/
-!tests/trade_path/*.py
-# Keep market-making regression tests tracked.
-!tests/market_data/
-!tests/market_data/*.py
-!tests/market_making/
-!tests/market_making/*.py
-!tests/integration/
-!tests/integration/test_bybit_demo_market_making_integration.py
+# Source tests, notebooks, and repository guardrails remain versioned.
 
 # Runtime reports and paper/live artifacts are generated outputs.
 reports/
@@ -205,3 +150,52 @@ integrations/ctrader_model06/standalone/model06_lightgbm_dump.json
 integrations/ctrader_model06/standalone/model06_lightgbm_model.txt
 integrations/ctrader_model06/standalone/model06_python_reference.csv
 data
+
+# Local environments, agent configuration, and editor preferences.
+.venv*/
+/.codex/
+/.cursor/
+/.vscode/*
+!/.vscode/extensions.json
+
+# Generated caches and frontend dependencies.
+.mplconfig/
+fontlist-v*.json
+node_modules/
+*.tsbuildinfo
+
+# Personal repository-development tools remain available locally.
+/mcp_server/
+/docs/mcp/
+/chatgpt-app-submission.json
+/scripts/chatgpt_repo_write.py
+/scripts/chatgpt_create_eurusd_shock_ablation_suite.py
+/scripts/run_v37_rolling_suite.sh
+
+# Generated documentation exports; Markdown is the maintained source.
+/docs/catalog/features.pdf
+/docs/catalog/helpers.pdf
+
+# Historical run outputs remain local. Keep only the existing Model06/Model07
+# dependencies below until a separate artifact-distribution migration is approved.
+/config/experiments/foundation_alpha/best_runs/*
+!/config/experiments/foundation_alpha/best_runs/model06_vwap32_rz128_20260801_191133_164398_3475c432/
+/config/experiments/foundation_alpha/best_runs/model06_vwap32_rz128_20260801_191133_164398_3475c432/*
+!/config/experiments/foundation_alpha/best_runs/model06_vwap32_rz128_20260801_191133_164398_3475c432/config_used.yaml
+!/config/experiments/foundation_alpha/best_runs/model06_vwap32_rz128_20260801_191133_164398_3475c432/run_metadata.json
+!/config/experiments/foundation_alpha/best_runs/model06_vwap32_rz128_20260801_191133_164398_3475c432/artifacts/
+/config/experiments/foundation_alpha/best_runs/model06_vwap32_rz128_20260801_191133_164398_3475c432/artifacts/*
+!/config/experiments/foundation_alpha/best_runs/model06_vwap32_rz128_20260801_191133_164398_3475c432/artifacts/models/
+/config/experiments/foundation_alpha/best_runs/model06_vwap32_rz128_20260801_191133_164398_3475c432/artifacts/models/*
+!/config/experiments/foundation_alpha/best_runs/model06_vwap32_rz128_20260801_191133_164398_3475c432/artifacts/models/model_06_vwap_plus_robust_z.pkl
+!/config/experiments/foundation_alpha/best_runs/model06_vwap32_rz128_20260801_191133_164398_3475c432/artifacts/models/model_06_vwap_plus_robust_z.manifest.json
+!/config/experiments/foundation_alpha/best_runs/model07_vwap32_rov64_rz256_20260801_200744_865898_f136efc6/
+/config/experiments/foundation_alpha/best_runs/model07_vwap32_rov64_rz256_20260801_200744_865898_f136efc6/*
+!/config/experiments/foundation_alpha/best_runs/model07_vwap32_rov64_rz256_20260801_200744_865898_f136efc6/config_used.yaml
+!/config/experiments/foundation_alpha/best_runs/model07_vwap32_rov64_rz256_20260801_200744_865898_f136efc6/run_metadata.json
+!/config/experiments/foundation_alpha/best_runs/model07_vwap32_rov64_rz256_20260801_200744_865898_f136efc6/artifacts/
+/config/experiments/foundation_alpha/best_runs/model07_vwap32_rov64_rz256_20260801_200744_865898_f136efc6/artifacts/*
+!/config/experiments/foundation_alpha/best_runs/model07_vwap32_rov64_rz256_20260801_200744_865898_f136efc6/artifacts/models/
+/config/experiments/foundation_alpha/best_runs/model07_vwap32_rov64_rz256_20260801_200744_865898_f136efc6/artifacts/models/*
+!/config/experiments/foundation_alpha/best_runs/model07_vwap32_rov64_rz256_20260801_200744_865898_f136efc6/artifacts/models/model_07_vwap_plus_return_over_vol48_plus_robust_z.pkl
+!/config/experiments/foundation_alpha/best_runs/model07_vwap32_rov64_rz256_20260801_200744_865898_f136efc6/artifacts/models/model_07_vwap_plus_return_over_vol48_plus_robust_z.manifest.json

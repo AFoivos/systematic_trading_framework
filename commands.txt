@@ -1,292 +1,135 @@
 # Φύλλο εντολών του Systematic Trading Framework
 
-Τελευταία ενημέρωση: 2026-07-11
+Τελευταία ενημέρωση: 2026-11-07
 
-Οι εντολές εκτελούνται από το repository root, εκτός αν αναφέρεται διαφορετικά.
-Τα commands είναι παραδείγματα χρήσης και δεν αναιρούν τα safety gates των
-configs. Πριν από πείραμα έλεγξε dataset paths, κόστος, split semantics και
-output directory.
+Οι εντολές εκτελούνται από το repository root. Τα παρακάτω paths υπάρχουν στο
+repository. Η παρουσία ενός config δεν εγγυάται ότι διαθέτεις τα απαιτούμενα
+market data ή ότι το experiment έχει αξιολογηθεί end-to-end.
 
 ## 1. Περιβάλλον και tests
 
-Linux/macOS:
+Docker — περιβάλλον αναφοράς με Python 3.11:
+
+```bash
+docker compose build app
+docker compose run --rm --no-deps app pytest -q tests/test_architecture_registries.py
+docker compose run --rm --no-deps app pytest -q tests
+```
+
+Το full suite έχει γνωστές εκκρεμότητες: legacy config/script paths,
+container-specific paths και ένα research dependency boundary. Τα tests δεν
+έχουν διαγραφεί ή χαλαρώσει για να κρυφτούν τα failures.
+
+Local περιβάλλον με συμβατές dependencies:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.lock.txt
+python -m pytest -q tests/test_architecture_registries.py
 ```
 
-PowerShell:
+Προαιρετικές dependencies βρίσκονται στα requirements.tsfresh.txt,
+requirements.vectorbt.txt και requirements.pybroker.txt.
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
+## 2. Έλεγχος config και εκτέλεση experiment
 
-Προαιρετικές tsfresh dependencies:
+Validation χωρίς φόρτωση dataset:
 
 ```bash
-python -m pip install -r requirements.tsfresh.txt
+docker compose run --rm --no-deps app python -c 'from src.utils.config import load_experiment_config; load_experiment_config("config/lab/feature_signal_target_lab.yaml"); print("Configuration validated")'
 ```
 
-Tests:
+Το παρακάτω lab απαιτεί το dataset
+`data/raw/dukascopy_30m_clean/xauusd_30m.csv`. Πριν από την εκτέλεση έλεγξε
+schema, timestamps, bid/ask προέλευση, spread units και τις παραδοχές κόστους.
+Το config έχει ελεγχθεί μέσω του loader· δεν εκτελέστηκε πλήρες market-data run
+στο πλαίσιο του καθαρισμού.
 
 ```bash
-python -m pytest -q
-python -m pytest -q tests/features
-python -m pytest -q tests/signals
-python -m pytest -q tests/execution
-python -m pytest -q tests/market_making tests/market_data
-python -m pytest -q apps/trading_dashboard/backend/app_tests
-python -m pytest -q mcp_server/tests
+docker compose run --rm --no-deps app python -m src.experiments.runner config/lab/feature_signal_target_lab.yaml
 ```
 
-Με Docker:
+## 3. Optuna research
+
+Η παρακάτω υπαρκτή smoke προδιαγραφή απαιτεί τα δεδομένα και dependencies που
+δηλώνει. Το validation/final evidence δεν χρησιμοποιείται για επιλογή trials.
 
 ```bash
-docker compose build
-docker compose run --rm app pytest -q
+python -m src.experiments.optuna_search config/optuna/ehlers/optuna_ehlers_ml_long_lightgbm_30m_v1_smoke.yaml
 ```
-
-## 2. Βασική εκτέλεση experiment
-
-Το ασφαλές, ελάχιστο παράδειγμα τεκμηρίωσης είναι:
-
-```bash
-python -m src.experiments.runner docs/examples/minimal_experiment.yaml
-```
-
-Το αντίστοιχο Docker command:
-
-```bash
-docker compose run --rm app python -m src.experiments.runner config/experiments/btcusd_dual_trend_ftmo/btcusd_1m_dual_trend_ftmo_22_16_v1.yaml
-docker compose run --rm app python -m src.experiments.runner config/experiments/eurusd_ftmo_ml_v2/eurusd_ftmo_ml_v2_reconstruction.yaml
-```
-
-Αντιπροσωπευτικά ενεργά configs:
-
-```bash
-python -m src.experiments.runner config/experiments/London_NY/raw/xauusd_london_orb_breakout_raw_v3.yaml
-python -m src.experiments.runner config/experiments/ehlers/us100_30m_ehlers_decycler_continuation_long_v1.yaml
-python -m src.experiments.runner config/experiments/foundation_alpha/usoil/usoil_30m_lightgbm_h24_structured_tail_alpha_v1.yaml
-```
-
-Τα παραπάνω απαιτούν τα datasets που δηλώνει κάθε YAML. Ένα υπαρκτό config δεν
-εγγυάται ότι το αντίστοιχο local dataset ή η optional model dependency είναι
-διαθέσιμα.
-
-## 3. Optuna
-
-Ελαφρύτερη smoke προδιαγραφή:
-
-```bash
-python -m src.experiments.optuna_search \
-  config/optuna/ehlers/optuna_ehlers_ml_long_lightgbm_30m_v1_smoke.yaml
-```
-
-Overrides:
-
-```bash
-python -m src.experiments.optuna_search \
-  config/optuna/ehlers/optuna_us100_30m_ehlers_decycler_continuation_long_v1.yaml \
-  --n-trials 20 \
-  --n-jobs 1 \
-  --sampler random \
-  --seed 42
-```
-
-Resume σε SQLite:
-
-```bash
-python -m src.experiments.optuna_search \
-  config/optuna/ehlers/optuna_us100_30m_ehlers_decycler_continuation_long_v1.yaml \
-  --storage sqlite:///logs/optuna/us100_ehlers.db \
-  --study-name us100_ehlers \
-  --load-if-exists
-```
-
-Η Optuna εκτέλεση μπορεί να είναι βαριά. Μην χρησιμοποιείς το untouched test
-subset για επιλογή trials.
 
 ## 4. Data preparation
 
 Οι download εντολές κάνουν εξωτερικές network κλήσεις:
 
 ```bash
-FROM_DATE=2024-01-01 TO_DATE=2024-02-01 \
-  bash scripts/download_dukascopy_30m.sh
-
-START_YEAR=2020 END_DATE=2026-01-01 \
-  bash scripts/download_dukascopy_30m_quarterly.sh
+FROM_DATE=2024-01-01 TO_DATE=2024-02-01 bash scripts/download_dukascopy_30m.sh
+START_YEAR=2020 END_DATE=2026-01-01 bash scripts/download_dukascopy_30m_quarterly.sh
 ```
 
-Συγχώνευση και παραγωγή mid-price αρχείων:
+Οι μετατροπές πρέπει να διατηρούν timestamps, timezone, bid/ask προέλευση και
+snapshot provenance. Για legacy spread-unit περιορισμούς διάβασε το
+`docs/alpha_discovery/LEGACY_DATA_CLASSIFICATION.md`.
 
 ```bash
-python scripts/merge_dukascopy_quarterly_30m.py \
-  --input-root data/raw/dukascopy_quarterly \
-  --output-dir data/raw/dukascopy_30m
-
-python scripts/prepare_dukascopy_30m_bid_ask_mid.py \
-  --input-dir data/raw/dukascopy_30m \
-  --output-dir data/raw/dukascopy_30m_clean
+python scripts/merge_dukascopy_quarterly_30m.py --input-root data/raw/dukascopy_quarterly --output-dir data/raw/dukascopy_30m
+python scripts/prepare_dukascopy_30m_bid_ask_mid.py --input-dir data/raw/dukascopy_30m --output-dir data/raw/dukascopy_30m_clean
 ```
 
-Οι μετατροπές δεδομένων πρέπει να διατηρούν timestamps, timezone, bid/ask
-προέλευση και snapshot provenance.
+## 5. Trading Dashboard και Studio
 
-## 5. Trading dashboard
-
-Docker:
+Dashboard, εφόσον θέλεις να ενεργοποιήσεις την προαιρετική εφαρμογή:
 
 ```bash
 docker compose up -d --build trading-dashboard
 docker compose logs -f trading-dashboard
-docker compose up -d --build --force-recreate trading-dashboard
 ```
 
-URLs:
+Το dashboard ανοίγει στο http://127.0.0.1:8000. Τα πλήρη βήματα βρίσκονται στο
+`apps/trading_dashboard/README.md`.
 
-```text
-http://127.0.0.1:8000
-http://127.0.0.1:8000/health
-```
-
-Τοπικός backend:
+Το Studio είναι local authoring preview, όχι canonical backtest:
 
 ```bash
-cd apps/trading_dashboard/backend
-python -m pip install -r requirements.txt
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-```
-
-Τοπικό frontend:
-
-```bash
-cd apps/trading_dashboard/frontend
-npm install
+cd apps/trading_studio
+npm ci
 npm run dev
 ```
 
-Βασικοί έλεγχοι API:
+## 6. Market data collection
+
+Ο Kraken collector χρησιμοποιεί public data και δεν στέλνει orders. Η εντολή
+απαιτεί δίκτυο και δημιουργεί local output:
 
 ```bash
-curl http://127.0.0.1:8000/api/datasets
-curl http://127.0.0.1:8000/api/features/builders
-curl http://127.0.0.1:8000/api/signals/builders
-curl http://127.0.0.1:8000/api/targets/builders
-curl http://127.0.0.1:8000/api/experiments
+python scripts/collect_kraken_orderbook.py --config config/execution/kraken_futures_demo_market_making.yaml --output logs/experiments/market_making/orderbook_events.csv
 ```
 
-## 6. MT5 dry-run
+Δεν παρατίθενται οι παλιές MT5/MOMENT/paper-run εντολές που δείχνουν σε scripts
+που απουσιάζουν από το repository. Τα broker integrations έχουν ξεχωριστά
+safety gates και δεν ενεργοποιούνται από αυτό το φύλλο εντολών.
 
-Η ακόλουθη εντολή επιβάλλει `--dry-run` και επεξεργάζεται μία κλεισμένη μπάρα:
+## 7. cTrader integration
+
+Ο οδηγός `integrations/ctrader_model06/README.md` περιγράφει environment,
+credentials και dry-run προϋποθέσεις. Το API token παρέχεται από το περιβάλλον·
+δεν χρησιμοποιείται κοινόχρηστο hardcoded token.
+
+Αφού ολοκληρώσεις εκείνο το setup, η εντολή του Python service είναι:
 
 ```bash
-python scripts/run_mt5_demo_bot.py \
-  --config config/execution/mt5_demo.yaml \
-  --once \
-  --dry-run
+python -m integrations.ctrader_model06.service --config integrations/ctrader_model06/service_config.yaml
 ```
 
-Μην αφαιρείς το `--dry-run` χωρίς ανεξάρτητο έλεγχο λογαριασμού demo, symbol
-mapping, risk limits, kill switch και `order_send` gates.
+Η εκκίνηση του service είναι ξεχωριστή από την ενεργοποίηση broker orders.
 
-## 7. Market-making data και paper replay
-
-Ο public Kraken Spot collector κάνει network κλήση αλλά δεν χρησιμοποιεί
-credentials και δεν στέλνει orders:
-
-```bash
-python scripts/collect_kraken_orderbook.py \
-  --config config/execution/kraken_futures_demo_market_making.yaml \
-  --output logs/experiments/market_making/orderbook_events.csv
-```
-
-Replay του αποθηκευμένου CSV:
-
-```bash
-python scripts/run_market_making_paper.py \
-  --config config/execution/kraken_futures_demo_market_making.yaml \
-  --input-events logs/experiments/market_making/orderbook_events.csv \
-  --timestamped-output
-```
-
-Το synthetic paper mode χωρίς `--input-events` απαιτεί διαφορετικό, ελεγμένο
-config με `execution.mode: paper`. Το tracked config παραπάνω είναι
-`data_only`.
-
-Diagnostics:
-
-```bash
-python scripts/analyze_market_making_run.py \
-  --latest \
-  --reports-root logs/experiments
-```
-
-## 8. MOMENT research
-
-Το άμεσο config χρησιμοποιεί deterministic fixture από προεπιλογή και απαιτεί
-ήδη υπάρχοντα event files:
-
-```bash
-python scripts/run_market_making_moment_experiment.py \
-  --config config/experiments/market_making/market_making_moment.yaml
-```
-
-Η staged ροή παρακάτω ξεκινά public collection 100.000 events και μπορεί να
-χρησιμοποιήσει βαρύ MOMENT backend:
-
-```bash
-python scripts/run_market_making_pipeline.py \
-  --config config/experiments/market_making/market_making_moment_collect_100k_pipeline.yaml
-```
-
-Τα MOMENT metrics είναι ερευνητικά diagnostics. Δεν αποτελούν executable OOS
-PnL ή live evidence.
-
-Το Kraken Futures demo adapter είναι scaffold: δεν υπάρχει tracked config με
-`execution.mode: kraken_futures_demo` και `allow_demo_orders: true`, ενώ η REST
-τοποθέτηση/ακύρωση orders δεν είναι υλοποιημένη. Μην χρησιμοποιείς το
-`run_kraken_futures_demo_mm.py` ως trading command.
-
-## 9. MCP server
-
-```bash
-docker compose up -d --build mcp
-docker compose logs -f mcp
-docker compose up -d --build --force-recreate mcp
-```
-
-Το streamable HTTP endpoint είναι:
-
-```text
-http://127.0.0.1:8765/mcp
-```
-
-## 10. Έλεγχος repository
+## 8. Έλεγχος repository
 
 ```bash
 git status --short
 git diff --check
+git diff --cached --check
 rg --files config/experiments
 rg --files config/optuna
-rg "signal_col" config src tests
-```
-
-PowerShell path discovery:
-
-```powershell
-Get-ChildItem -Recurse config\experiments -Filter *.yaml
-Get-ChildItem -Recurse config\optuna -Filter *.yaml
-```
-
-## 11. cTrader intergration 
-
-```powershell
-source .venv-ctrader/bin/activate
-export MODEL06_API_TOKEN='model06-local-demo-2026'
-python -m integrations.ctrader_model06.service \
-  --config integrations/ctrader_model06/service_config.yaml
 ```
