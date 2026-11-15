@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools==79.0.1", "wheel==0.45.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "systematic-trading-framework"
+version = "0.1.0a1"
+description = "Composable tools for financial time-series research"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Foivos Georgios Ampatzis"}]
+keywords = ["time-series", "research", "quantitative-finance"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Scientific/Engineering",
+]
+dependencies = [
+    "numpy==1.26.4",
+    "pandas==2.2.2",
+]
+
+[project.optional-dependencies]
+signal = ["scipy==1.14.1"]
+optimization = ["scipy==1.14.1"]
+test = ["pytest==7.4.4", "setuptools==79.0.1", "wheel==0.45.1"]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["systematic_trading", "systematic_trading.*"]
+namespaces = false
